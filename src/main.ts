@@ -189,7 +189,7 @@ function listBody() {
 
 const list = () => `<main class="page"><h1>一覧</h1>
   ${chips("listdir", "方向", listDir, [["dep", "羽田発"], ["arr", "羽田着"]])}
-  <input type="search" id="search" placeholder="便名・行き先で検索（例：千歳）" aria-label="便名・行き先で検索" value="${esc(search)}" autocomplete="off">
+  <input type="search" id="search" placeholder="便名・行き先で検索（例：32、伊丹）" aria-label="便名・行き先で検索" value="${esc(search)}" autocomplete="off">
   <div id="listbody">${listBody()}</div></main>`;
 
 function record() {
@@ -203,7 +203,7 @@ function record() {
   return `<main class="page"><h1>記録</h1>
     <p class="score"><b>${total.n}</b> 問回答<span>通算の正答率 ${pct(total.right, total.n)}</span></p>
     <h2>覚えた便</h2>
-    ${airlines.map((al) => line(AIRLINE[al], flights.filter((f) => f.airline === al))).join("")}
+    ${PREFIXES.map((al) => flights.filter((f) => prefixOf(f) === al)).filter((fs) => fs.length).map((fs) => line(prefixOf(fs[0]), fs)).join("")}
     ${line("羽田発", flights.filter((f) => f.direction === "dep"))}${line("羽田着", flights.filter((f) => f.direction === "arr"))}
     <p class="hint">日をあけて3回正解すると「覚えた」になります。</p>
     <h2>苦手な便</h2>${weak.length
