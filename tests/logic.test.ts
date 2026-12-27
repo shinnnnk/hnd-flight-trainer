@@ -3,6 +3,7 @@ import flightsJson from "../data/flights.json";
 import type { CardRecord, Filter, Flight } from "../src/types";
 import { addDays, answer, isLearned, isWeak } from "../src/srs";
 import { airportChoices, applyFilter, currentFlights, flightChoices, keyOf, pickSession } from "../src/quiz";
+import { callsign } from "../src/callsign";
 import { defaults, parseProgress } from "../src/store";
 
 const all = flightsJson as Flight[];
@@ -94,5 +95,17 @@ describe("記録の読み込み", () => {
     expect(parseProgress("x")).toBeNull();
     expect(parseProgress("[]")).toBeNull();
     expect(parseProgress(JSON.stringify({ version: 1, cards: { a: { box: 99 } }, days: {} }))?.cards).toEqual({});
+  });
+});
+
+describe("コールサイン", () => {
+  it("運航会社のコールサインと番号になる", () => {
+    expect(callsign(mk("NH32", "ITM", { operator: "NH" }))).toBe("ANA32");
+    expect(callsign(mk("NH2411", "KMJ", { operator: "6J" }))).toBe("SNJ11");
+    expect(callsign(mk("NH3873", "KKJ", { operator: "7G" }))).toBe("SFJ73");
+    expect(callsign(mk("NH4711", "CTS", { operator: "HD" }))).toBe("ADO11");
+  });
+  it("実データで重複しない", () => {
+    expect(new Set(all.map((f) => callsign(f))).size).toBe(all.length);
   });
 });

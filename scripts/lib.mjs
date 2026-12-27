@@ -6,7 +6,7 @@ export const readJson = (p) => JSON.parse(readFileSync(path(p), "utf8"));
 
 export const AIRLINES = ["JL", "NH"];
 // 実際に運航する会社。共同運航便ではここが便名の会社と異なる
-export const OPERATORS = ["JL", "NH", "HD", "6J", "7G", "BC"];
+export const OPERATORS = ["JL", "NH", "HD", "6J", "7G"];
 
 const isDate = (s) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s ?? "")) return false;
@@ -26,6 +26,10 @@ export function validate(flights, airports) {
     if (!/^[A-Z0-9]{2}[1-9]\d{0,3}$/.test(f.flightNo ?? "")) errors.push(`${at}: 便名の形式が不正です`);
     if (!AIRLINES.includes(f.airline) || !String(f.flightNo).startsWith(f.airline)) errors.push(`${at}: 航空会社が不正です`);
     if (!OPERATORS.includes(f.operator)) errors.push(`${at}: 運航会社 ${f.operator} が不正です`);
+    // 共同運航便の番号帯。コールサインの番号（src/callsign.ts）を求める前提になる
+    const base = { HD: 4700, "6J": 2400, "7G": 3800 }[f.operator];
+    const n = Number(String(f.flightNo).slice(2)) - base;
+    if (base && !(n > 0 && n < 100)) errors.push(`${at}: 運航会社 ${f.operator} の番号帯（${base}番台）ではありません`);
     if (!["dep", "arr"].includes(f.direction)) errors.push(`${at}: direction は dep か arr です`);
     if (!codes.has(f.airport)) errors.push(`${at}: 空港コード ${f.airport} が airports.json にありません`);
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(f.time ?? "")) errors.push(`${at}: 時刻 ${f.time} が不正です`);
