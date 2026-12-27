@@ -19,6 +19,8 @@ export function validate(flights, airports) {
   const errors = [];
   const codes = new Set(airports.map((a) => a.code));
   if (codes.size !== airports.length) errors.push("airports.json: 空港コードが重複しています");
+  for (const a of airports) if (!/^R[JO][A-Z]{2}$/.test(a.icao ?? "")) errors.push(`airports.json: ${a.code} の4レターコードが不正です`);
+  if (new Set(airports.map((a) => a.icao)).size !== airports.length) errors.push("airports.json: 4レターコードが重複しています");
   const seen = new Map();
   if (!Array.isArray(flights) || flights.length === 0) return [...errors, "便データが空です"];
   flights.forEach((f, i) => {

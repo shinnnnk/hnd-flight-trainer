@@ -2,7 +2,7 @@ export type Airline = "JL" | "NH";
 export type Direction = "dep" | "arr";
 export type Mode = "flash" | "toAirport" | "toFlight";
 
-export interface Airport { code: string; name: string; region: string }
+export interface Airport { code: string; icao: string; name: string; region: string }
 export interface Flight {
   flightNo: string; airline: Airline; operator: string; direction: Direction;
   airport: string; airportName: string; time: string; validFrom: string; validTo: string;

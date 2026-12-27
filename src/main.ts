@@ -11,6 +11,8 @@ import { defaults, load, parseProgress, save } from "./store";
 const airports = airportsJson as Airport[];
 const airportOf = new Map(airports.map((a) => [a.code, a]));
 const nameOf = (code: string) => airportOf.get(code)?.name ?? code;
+const icaoOf = (code: string) => airportOf.get(code)?.icao ?? code;
+const HANEDA = "RJTT";
 const regionOf = (code: string) => airportOf.get(code)?.region ?? "";
 
 const MODES: Record<Mode, [string, string]> = {
@@ -18,7 +20,7 @@ const MODES: Record<Mode, [string, string]> = {
   toFlight: ["行き先 → 便名", "4択"],
   flash: ["フラッシュカード", "めくって自己採点"],
 };
-const DIR: Record<Direction, string> = { dep: "羽田発", arr: "羽田着" };
+const DIR: Record<Direction, string> = { dep: `${HANEDA}発`, arr: `${HANEDA}着` };
 const AIRLINE = { JL: "JAL", NH: "ANA" };
 const OPERATOR: Record<string, string> = { JL: "JAL", NH: "ANA", HD: "AIRDO", "6J": "ソラシドエア", "7G": "スターフライヤー", BC: "スカイマーク" };
 
@@ -52,7 +54,8 @@ const today = () => dateKey();
 const active = () => currentFlights(allFlights, today());
 const operated = (f: Flight) => (f.operator === f.airline ? "" : `${OPERATOR[f.operator] ?? f.operator}運航（${AIRLINE[f.airline]}便名 ${f.flightNo}）`);
 const timeText = (f: Flight) => `${f.time}${f.direction === "dep" ? "発" : "着"}`;
-const route = (f: Flight) => (f.direction === "dep" ? `→ ${nameOf(f.airport)}` : `← ${nameOf(f.airport)}`);
+const route = (f: Flight) => `${f.direction === "dep" ? "→" : "←"} ${icaoOf(f.airport)}`;
+const routeName = (f: Flight) => `${route(f)}（${nameOf(f.airport).replace(/（(.+)）/, "・$1")}）`;
 
 let toastTimer = 0;
 function toast(msg: string) {
@@ -103,9 +106,9 @@ function home() {
     <div class="modes" role="group" aria-label="学習モード">${(Object.keys(MODES) as Mode[]).map((m) =>
       `<button data-act="mode" data-v="${m}" aria-pressed="${m === mode}"><b>${MODES[m][0]}</b><span>${MODES[m][1]}</span></button>`).join("")}</div>
     ${airlines.length > 1 ? chips("airline", "航空会社", filter.airline, [["all", "全部"], ["JL", "JAL"], ["NH", "ANA"]]) : ""}
-    ${chips("direction", "方向", filter.direction, [["all", "両方"], ["dep", "羽田発"], ["arr", "羽田着"]])}
+    ${chips("direction", "方向", filter.direction, [["all", "両方"], ["dep", DIR.dep], ["arr", DIR.arr]])}
     <label class="field"><span class="label">就航地</span><select data-act="place">${opt("all", "すべて")}${regions.map((r) =>
-      `<optgroup label="${r}">${opt(`r:${r}`, `${r}ぜんぶ`)}${airports.filter((a) => a.region === r && used.has(a.code)).map((a) => opt(`a:${a.code}`, a.name)).join("")}</optgroup>`).join("")}</select></label>
+      `<optgroup label="${r}">${opt(`r:${r}`, `${r}ぜんぶ`)}${airports.filter((a) => a.region === r && used.has(a.code)).map((a) => opt(`a:${a.code}`, `${a.icao}　${a.name}`)).join("")}</optgroup>`).join("")}</select></label>
     ${toggle("weak", "苦手だけ出す", filter.weakOnly)}
   </main>
   <div class="dock"><button class="primary" data-act="start"${n ? "" : " disabled"}>${n ? `はじめる（${n}問）` : filter.weakOnly ? "この範囲に苦手な便はありません" : "この範囲に便がありません"}</button></div>`;
@@ -124,7 +127,7 @@ function study(s: Session) {
   if (s.mode === "flash") {
     return `${head}<main class="study"><button class="card${s.flipped ? " back" : ""}" data-act="flip"${s.flipped ? " disabled" : ""}>
       ${tag}${no}${s.flipped
-        ? `<hr><p class="place">${route(f)}</p><p class="code">${f.airport}</p><p class="sub">${detail}</p>`
+        ? `<hr><p class="place mono">${route(f)}</p><p class="code">${nameOf(f.airport)}</p><p class="sub">${detail}</p>`
         : `<p class="ask">${ask}</p>`}</button></main>
       <div class="dock answer">${s.flipped
         ? `<div class="pair"><button class="no" data-act="self" data-v="0">まだ</button><button class="yes" data-act="self" data-v="1">覚えた</button></div>`
@@ -135,11 +138,11 @@ function study(s: Session) {
   const correct = toAirport ? f.airport : f.flightNo;
   const question = toAirport
     ? `${no}<p class="ask">${ask}</p>`
-    : `<p class="place big">${nameOf(f.airport)}</p><p class="ask">${f.direction === "dep" ? `羽田発 ${nameOf(f.airport)}行き` : `${nameOf(f.airport)}発 羽田行き`}の便は？</p>`;
+    : `<p class="place big mono">${icaoOf(f.airport)}</p><p class="ask"><span class="mono">${f.direction === "dep" ? `${HANEDA} → ${icaoOf(f.airport)}` : `${icaoOf(f.airport)} → ${HANEDA}`}</span> の便は？</p>`;
   const done = s.picked !== null;
   const opts = s.choices.map((c) => {
     const state = !done ? "" : c === correct ? "right" : c === s.picked ? "wrong" : "dim";
-    const label = toAirport ? `<span>${nameOf(c)}</span><small>${c}</small>` : `<span class="mono">${callsignOf(c, f)}</span>`;
+    const label = toAirport ? `<span class="mono">${icaoOf(c)}</span>${done ? `<small>${nameOf(c)}</small>` : ""}` : `<span class="mono">${callsignOf(c, f)}</span>`;
     const mark = state === "right" ? `<em>✓ 正解</em>` : state === "wrong" ? `<em>✕ あなたの回答</em>` : "";
     return `<button class="opt ${state}" data-act="pick" data-v="${c}"${done ? " disabled" : ""}>${label}${mark}</button>`;
   }).join("");
@@ -147,12 +150,12 @@ function study(s: Session) {
   const last = s.pos + 1 === s.queue.length;
   return `${head}<main class="study"><section class="question">${tag}${question}</section></main>
     <div class="dock answer"><div class="opts">${opts}</div>
-    <div class="feedback" role="status">${done ? `<b class="${ok ? "ok" : "ng"}">${ok ? "正解" : "不正解"}</b> <span class="mono">${callsign(f)}</span> ${route(f)}<small>${detail}${ok ? "" : "　苦手に追加しました"}</small>` : ""}</div>
+    <div class="feedback" role="status">${done ? `<b class="${ok ? "ok" : "ng"}">${ok ? "正解" : "不正解"}</b> <span class="mono">${callsign(f)}</span> ${routeName(f)}<small>${detail}${ok ? "" : "　苦手に追加しました"}</small>` : ""}</div>
     <button class="primary" data-act="next"${done ? "" : " disabled"}>${last ? "結果を見る" : "次へ"}</button></div>`;
 }
 
 function flightRow(f: Flight, right = "") {
-  return `<li><span class="mono ${prefixOf(f)}">${callsign(f)}</span><span class="grow">${route(f)}<small>${DIR[f.direction]} ${timeText(f)}</small></span>${right}</li>`;
+  return `<li><span class="mono ${prefixOf(f)}">${callsign(f)}</span><span class="grow">${routeName(f)}<small>${DIR[f.direction]} ${timeText(f)}</small></span>${right}</li>`;
 }
 
 function result(s: Session) {
@@ -166,11 +169,11 @@ function result(s: Session) {
 
 function listBody() {
   const q = search.normalize("NFKC").replace(/\s/g, "").toUpperCase();
-  const hit = active().flights.filter((f) => f.direction === listDir && (!q || callsign(f).includes(q) || f.flightNo.includes(q) || nameOf(f.airport).normalize("NFKC").includes(q) || f.airport.includes(q)));
+  const hit = active().flights.filter((f) => f.direction === listDir && (!q || callsign(f).includes(q) || f.flightNo.includes(q) || nameOf(f.airport).normalize("NFKC").includes(q) || icaoOf(f.airport).includes(q)));
   const blocks = airports.map((a) => {
     const fs = hit.filter((f) => f.airport === a.code);
     if (!fs.length) return "";
-    return `<section class="block"><h2>${a.name}<small>${a.code}</small></h2>${PREFIXES.map((al) => {
+    return `<section class="block"><h2><span class="mono">${a.icao}</span><small>${a.name}</small></h2>${PREFIXES.map((al) => {
       const xs = fs.filter((f) => prefixOf(f) === al).sort((x, y) => numberOf(x) - numberOf(y));
       if (!xs.length) return "";
       // 番号が大きく飛ぶところで区切り、番号帯ごとに見せる
@@ -188,8 +191,8 @@ function listBody() {
 }
 
 const list = () => `<main class="page"><h1>一覧</h1>
-  ${chips("listdir", "方向", listDir, [["dep", "羽田発"], ["arr", "羽田着"]])}
-  <input type="search" id="search" placeholder="便名・行き先で検索（例：32、伊丹）" aria-label="便名・行き先で検索" value="${esc(search)}" autocomplete="off">
+  ${chips("listdir", "方向", listDir, [["dep", DIR.dep], ["arr", DIR.arr]])}
+  <input type="search" id="search" placeholder="検索（例：32、RJFT、熊本）" aria-label="便名・行き先で検索" value="${esc(search)}" autocomplete="off">
   <div id="listbody">${listBody()}</div></main>`;
 
 function record() {
@@ -204,7 +207,7 @@ function record() {
     <p class="score"><b>${total.n}</b> 問回答<span>通算の正答率 ${pct(total.right, total.n)}</span></p>
     <h2>覚えた便</h2>
     ${PREFIXES.map((al) => flights.filter((f) => prefixOf(f) === al)).filter((fs) => fs.length).map((fs) => line(prefixOf(fs[0]), fs)).join("")}
-    ${line("羽田発", flights.filter((f) => f.direction === "dep"))}${line("羽田着", flights.filter((f) => f.direction === "arr"))}
+    ${line(DIR.dep, flights.filter((f) => f.direction === "dep"))}${line(DIR.arr, flights.filter((f) => f.direction === "arr"))}
     <p class="hint">日をあけて3回正解すると「覚えた」になります。</p>
     <h2>苦手な便</h2>${weak.length
       ? `<ul class="rows">${weak.slice(0, 50).map((f) => flightRow(f, `<span class="num">誤答 ${rec(f).wrong}回</span>`)).join("")}</ul>`
@@ -219,7 +222,7 @@ const settings = () => `<main class="page"><h1>設定</h1>
   <p class="hint">iPhoneでは、Safariで開いた画面とホーム画面に追加したアプリの記録は別々になります。どちらか一方で使ってください。</p>
   <div class="stack"><button data-act="export">記録を書き出す</button><button data-act="import">記録を読み込む</button><button class="danger" data-act="reset">記録をすべて消す</button></div>
   <input type="file" id="file" accept="application/json,.json" hidden>
-  <h2>時刻表データ</h2><p class="hint">${esc(meta.source)}<br>範囲：羽田発着の${meta.regions.join("・")}方面<br>この日まで使えます：${lastDay}<br>取り込み日：${esc(meta.updated)}<br>時刻と運航会社が日によって変わる便は、いちばん多い日のものを表示しています。</p></main>`;
+  <h2>時刻表データ</h2><p class="hint">${esc(meta.source)}<br>範囲：羽田（RJTT）発着の${meta.regions.join("・")}方面<br>この日まで使えます：${lastDay}<br>取り込み日：${esc(meta.updated)}<br>時刻と運航会社が日によって変わる便は、いちばん多い日のものを表示しています。</p></main>`;
 
 function render() {
   clearTimeout(timer);
@@ -322,7 +325,7 @@ app.addEventListener("click", (e) => {
     case "next": next(); break;
     case "detail": {
       const f = active().flights.find((x) => keyOf(x) === v);
-      if (f) toast([`${callsign(f)} ${route(f)}`, timeText(f), operated(f)].filter(Boolean).join("　"));
+      if (f) toast([`${callsign(f)} ${routeName(f)}`, timeText(f), operated(f)].filter(Boolean).join("　"));
       break;
     }
     case "export": void exportFile(); break;
