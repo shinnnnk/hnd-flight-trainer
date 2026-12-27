@@ -170,9 +170,15 @@ function listBody() {
     return `<section class="block"><h2>${a.name}<small>${a.code}</small></h2>${airlines.map((al) => {
       const xs = fs.filter((f) => f.airline === al).sort((x, y) => num(x) - num(y));
       if (!xs.length) return "";
-      const range = xs.length > 1 ? `${num(xs[0])}〜${num(xs[xs.length - 1])}` : `${num(xs[0])}`;
-      return `<p class="range ${al}">${AIRLINE[al]} <span class="mono">${range}</span></p><div class="flights">${xs.map((f) =>
-        `<button class="chip ${al}" data-act="detail" data-v="${keyOf(f)}">${fmt(f.flightNo)}${isLearned(rec(f)) ? `<i aria-label="覚えた">✓</i>` : ""}</button>`).join("")}</div>`;
+      // 番号が大きく飛ぶところで区切り、番号帯ごとに見せる
+      const bands: Flight[][] = [];
+      for (const f of xs) {
+        const last = bands[bands.length - 1];
+        if (last && num(f) - num(last[last.length - 1]) <= 20) last.push(f);
+        else bands.push([f]);
+      }
+      return bands.map((b) => `<p class="range ${al}">${AIRLINE[al]} <span class="mono">${b.length > 1 ? `${num(b[0])}〜${num(b[b.length - 1])}` : num(b[0])}</span></p><div class="flights">${b.map((f) =>
+        `<button class="chip ${al}" data-act="detail" data-v="${keyOf(f)}">${fmt(f.flightNo)}${isLearned(rec(f)) ? `<i aria-label="覚えた">✓</i>` : ""}</button>`).join("")}</div>`).join("");
     }).join("")}</section>`;
   }).join("");
   return blocks || `<p class="empty">「${esc(search)}」に合う便はありません。</p>`;
