@@ -6,7 +6,7 @@ export const readJson = (p) => JSON.parse(readFileSync(path(p), "utf8"));
 
 export const AIRLINES = ["JL", "NH"];
 // 実際に運航する会社。共同運航便ではここが便名の会社と異なる
-export const OPERATORS = ["JL", "NH", "HD", "6J", "7G"];
+export const OPERATORS = ["JL", "NU", "NH", "HD", "6J", "7G"];
 
 const isDate = (s) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s ?? "")) return false;

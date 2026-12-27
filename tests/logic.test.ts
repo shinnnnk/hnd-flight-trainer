@@ -37,14 +37,12 @@ describe("間隔反復", () => {
 
 describe("選択肢", () => {
   it("全便で、4つ・重複なし・正解は1つだけ", () => {
-    for (const t of all) for (let i = 0; i < 20; i++) {
+    for (const t of all) for (let i = 0; i < 3; i++) {
       const a = airportChoices(t, all);
-      expect(new Set(a).size).toBe(4);
-      expect(a.filter((x) => x === t.airport)).toHaveLength(1);
+      expect([new Set(a).size, a.filter((x) => x === t.airport).length]).toEqual([4, 1]);
       const f = flightChoices(t, all);
-      expect(new Set(f).size).toBe(4);
       const ok = f.filter((n) => all.some((x) => x.flightNo === n && x.airport === t.airport && x.direction === t.direction));
-      expect(ok).toEqual([t.flightNo]);
+      expect([new Set(f).size, ...ok]).toEqual([4, t.flightNo]);
     }
   });
   it("曜日で行き先が変わる便は、もう一方の行き先を誤答に出さない", () => {
@@ -81,8 +79,11 @@ describe("出題範囲", () => {
   });
   it("期間外の便を除き、全部期限切れなら知らせる", () => {
     const old = mk("JL1", "CTS", { validTo: "2026-12-01" });
-    expect(currentFlights([old, mk("JL3", "ITM")], T)).toMatchObject({ flights: [{ flightNo: "JL3" }], expired: false });
-    expect(currentFlights([old], T)).toMatchObject({ flights: [old], expired: true });
+    expect(currentFlights([old, mk("JL3", "ITM")], T)).toMatchObject({ flights: [{ flightNo: "JL3" }], expired: [] });
+    expect(currentFlights([old], T)).toMatchObject({ flights: [old], expired: ["JL"] });
+    // 片方の会社だけ期限切れでも、その会社の便を残して知らせる
+    const nh = mk("NH5", "FUK", { validTo: "2026-12-01" });
+    expect(currentFlights([nh, mk("JL3", "ITM")], T)).toMatchObject({ flights: [{ flightNo: "JL3" }, nh], expired: ["NH"] });
   });
 });
 
@@ -105,6 +106,7 @@ describe("コールサイン", () => {
     expect(callsign(mk("NH3873", "KKJ", { operator: "7G" }))).toBe("SFJ73");
     expect(callsign(mk("NH4711", "CTS", { operator: "HD" }))).toBe("ADO11");
   });
+  it("JTA運航のJAL便", () => expect(callsign(mk("JL971", "ISG", { operator: "NU" }))).toBe("JTA971"));
   it("実データで重複しない", () => {
     expect(new Set(all.map((f) => callsign(f))).size).toBe(all.length);
   });

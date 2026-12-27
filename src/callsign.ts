@@ -6,6 +6,7 @@ import type { Flight } from "./types";
  */
 const RULES: Record<string, { prefix: string; offset: number }> = {
   JL: { prefix: "JAL", offset: 0 },
+  NU: { prefix: "JTA", offset: 0 },
   NH: { prefix: "ANA", offset: 0 },
   HD: { prefix: "ADO", offset: 4700 },
   "6J": { prefix: "SNJ", offset: 2400 },

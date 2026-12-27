@@ -20,10 +20,11 @@ function uniqueBy<T>(xs: T[], key: (x: T) => string): T[] {
   return [...new Map(xs.map((x) => [key(x), x])).values()];
 }
 
-/** 今日有効な便。1件もなければ（更新忘れ）全便を返し、expired で知らせる */
-export function currentFlights(all: Flight[], today: string): { flights: Flight[]; expired: boolean } {
+/** 今日有効な便。期限の切れた航空会社は、その会社の全便を残して expired で知らせる（黙って出題から消さない） */
+export function currentFlights(all: Flight[], today: string): { flights: Flight[]; expired: string[] } {
   const now = all.filter((f) => f.validFrom <= today && today <= f.validTo);
-  return { flights: uniqueBy(now.length ? now : all, keyOf), expired: now.length === 0 };
+  const expired = [...new Set(all.map((f) => f.airline))].filter((al) => !now.some((f) => f.airline === al));
+  return { flights: uniqueBy([...now, ...all.filter((f) => expired.includes(f.airline))], keyOf), expired };
 }
 
 export function applyFilter(flights: Flight[], f: Filter, cards: Cards, regionOf: (code: string) => string): Flight[] {

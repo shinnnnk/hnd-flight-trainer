@@ -22,7 +22,7 @@ const MODES: Record<Mode, [string, string]> = {
 };
 const DIR: Record<Direction, string> = { dep: `${HANEDA}発`, arr: `${HANEDA}着` };
 const AIRLINE = { JL: "JAL", NH: "ANA" };
-const OPERATOR: Record<string, string> = { JL: "JAL", NH: "ANA", HD: "AIRDO", "6J": "ソラシドエア", "7G": "スターフライヤー", BC: "スカイマーク" };
+const OPERATOR: Record<string, string> = { JL: "JAL", NU: "JTA", NH: "ANA", HD: "AIRDO", "6J": "ソラシドエア", "7G": "スターフライヤー", BC: "スカイマーク" };
 
 type Tab = "home" | "list" | "record" | "settings";
 interface Session {
@@ -48,7 +48,7 @@ const rec = (f: Flight) => progress.cards[keyOf(f)];
 /** 出題範囲（data/meta.json の regions）に入る便だけを使う */
 const allFlights = (flightsJson as Flight[]).filter((f) => meta.regions.includes(regionOf(f.airport)));
 const airlines = (["JL", "NH"] as const).filter((al) => allFlights.some((f) => f.airline === al));
-const lastDay = allFlights.reduce((d, f) => (f.validTo > d ? f.validTo : d), "");
+const lastDayOf = (al: string) => allFlights.reduce((d, f) => (f.airline === al && f.validTo > d ? f.validTo : d), "");
 const today = () => dateKey();
 // 日付をまたいで開きっぱなしでも正しいよう、使うたびに求める
 const active = () => currentFlights(allFlights, today());
@@ -78,9 +78,9 @@ function chips(name: string, label: string, value: string, opts: [string, string
 const toggle = (act: string, label: string, on: boolean, note = "") =>
   `<button class="toggle" role="switch" aria-checked="${on}" data-act="${act}"><span>${label}${note ? `<small>${note}</small>` : ""}</span><i></i></button>`;
 
-function notice(expired: boolean) {
+function notice(expired: string[]) {
   if (meta.sample) return `<p class="notice"><b>仮データで動作中</b>便名と行き先は実際の時刻表と異なります。まだ暗記には使わないでください。</p>`;
-  if (expired) return `<p class="notice"><b>時刻表の期間が過ぎています</b>最新のデータに更新してください。</p>`;
+  if (expired.length) return `<p class="notice"><b>${expired.map((al) => AIRLINE[al as keyof typeof AIRLINE]).join("・")}の時刻表の期間が過ぎています</b>最新のデータに更新してください。</p>`;
   return "";
 }
 
@@ -222,7 +222,7 @@ const settings = () => `<main class="page"><h1>設定</h1>
   <p class="hint">iPhoneでは、Safariで開いた画面とホーム画面に追加したアプリの記録は別々になります。どちらか一方で使ってください。</p>
   <div class="stack"><button data-act="export">記録を書き出す</button><button data-act="import">記録を読み込む</button><button class="danger" data-act="reset">記録をすべて消す</button></div>
   <input type="file" id="file" accept="application/json,.json" hidden>
-  <h2>時刻表データ</h2><p class="hint">${esc(meta.source)}<br>範囲：羽田（RJTT）発着の${meta.regions.join("・")}方面<br>この日まで使えます：${lastDay}<br>取り込み日：${esc(meta.updated)}<br>時刻と運航会社が日によって変わる便は、いちばん多い日のものを表示しています。</p></main>`;
+  <h2>時刻表データ</h2><p class="hint">${meta.sources.map(esc).join("<br>")}<br>範囲：羽田（RJTT）発着の${meta.regions.join("・")}方面<br>この日まで使えます：${airlines.map((al) => `${AIRLINE[al]} ${lastDayOf(al)}`).join("、")}<br>取り込み日：${esc(meta.updated)}<br>時刻と運航会社が日によって変わる便は、通常の日のものを表示しています。</p></main>`;
 
 function render() {
   clearTimeout(timer);

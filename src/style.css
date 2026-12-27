@@ -22,7 +22,7 @@ button:active:not(:disabled) { opacity: .7; }
 #app { max-width: 480px; min-height: 100dvh; margin: auto; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
 .mono, .num, .flight, .place.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .num { font-size: 13px; color: var(--mute); white-space: nowrap; }
-.JAL { color: var(--jl); } .ANA, .ADO { color: var(--nh); } .SNJ { color: var(--ok); }
+.JAL, .JTA { color: var(--jl); } .ANA, .ADO { color: var(--nh); } .SNJ { color: var(--ok); }
 
 .page { flex: 1; padding: 14px 16px 20px; display: flex; flex-direction: column; gap: 12px; }
 h1 { font-size: 20px; line-height: 1.3; }
