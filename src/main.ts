@@ -41,6 +41,8 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const fmt = (no: string) => `${no.slice(0, 2)} ${no.slice(2)}`;
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "–");
 const rec = (f: Flight) => progress.cards[keyOf(f)];
+const airlines = (["JL", "NH"] as const).filter((al) => (flightsJson as Flight[]).some((f) => f.airline === al));
+const lastDay = (flightsJson as Flight[]).reduce((d, f) => (f.validTo > d ? f.validTo : d), "");
 const today = () => dateKey();
 // 日付をまたいで開きっぱなしでも正しいよう、使うたびに求める
 const active = () => currentFlights(flightsJson as Flight[], today());
@@ -96,7 +98,7 @@ function home() {
     <div class="bar"><i style="width:${(learned / flights.length) * 100}%"></i></div>
     <div class="modes" role="group" aria-label="学習モード">${(Object.keys(MODES) as Mode[]).map((m) =>
       `<button data-act="mode" data-v="${m}" aria-pressed="${m === mode}"><b>${MODES[m][0]}</b><span>${MODES[m][1]}</span></button>`).join("")}</div>
-    ${chips("airline", "航空会社", filter.airline, [["all", "全部"], ["JL", "JAL"], ["NH", "ANA"]])}
+    ${airlines.length > 1 ? chips("airline", "航空会社", filter.airline, [["all", "全部"], ["JL", "JAL"], ["NH", "ANA"]]) : ""}
     ${chips("direction", "方向", filter.direction, [["all", "両方"], ["dep", "羽田発"], ["arr", "羽田着"]])}
     <label class="field"><span class="label">就航地</span><select data-act="place">${opt("all", "すべて")}${regions.map((r) =>
       `<optgroup label="${r}">${opt(`r:${r}`, `${r}ぜんぶ`)}${airports.filter((a) => a.region === r && used.has(a.code)).map((a) => opt(`a:${a.code}`, a.name)).join("")}</optgroup>`).join("")}</select></label>
@@ -165,7 +167,7 @@ function listBody() {
   const blocks = airports.map((a) => {
     const fs = hit.filter((f) => f.airport === a.code);
     if (!fs.length) return "";
-    return `<section class="block"><h2>${a.name}<small>${a.code}</small></h2>${(["JL", "NH"] as const).map((al) => {
+    return `<section class="block"><h2>${a.name}<small>${a.code}</small></h2>${airlines.map((al) => {
       const xs = fs.filter((f) => f.airline === al).sort((x, y) => num(x) - num(y));
       if (!xs.length) return "";
       const range = xs.length > 1 ? `${num(xs[0])}〜${num(xs[xs.length - 1])}` : `${num(xs[0])}`;
@@ -192,7 +194,7 @@ function record() {
   return `<main class="page"><h1>記録</h1>
     <p class="score"><b>${total.n}</b> 問回答<span>通算の正答率 ${pct(total.right, total.n)}</span></p>
     <h2>覚えた便</h2>
-    ${line("JAL", flights.filter((f) => f.airline === "JL"))}${line("ANA", flights.filter((f) => f.airline === "NH"))}
+    ${airlines.map((al) => line(AIRLINE[al], flights.filter((f) => f.airline === al))).join("")}
     ${line("羽田発", flights.filter((f) => f.direction === "dep"))}${line("羽田着", flights.filter((f) => f.direction === "arr"))}
     <p class="hint">日をあけて3回正解すると「覚えた」になります。</p>
     <h2>苦手な便</h2>${weak.length
@@ -208,7 +210,7 @@ const settings = () => `<main class="page"><h1>設定</h1>
   <p class="hint">iPhoneでは、Safariで開いた画面とホーム画面に追加したアプリの記録は別々になります。どちらか一方で使ってください。</p>
   <div class="stack"><button data-act="export">記録を書き出す</button><button data-act="import">記録を読み込む</button><button class="danger" data-act="reset">記録をすべて消す</button></div>
   <input type="file" id="file" accept="application/json,.json" hidden>
-  <h2>時刻表データ</h2><p class="hint">更新日 ${esc(meta.updated)}<br>${esc(meta.source)}</p></main>`;
+  <h2>時刻表データ</h2><p class="hint">${esc(meta.source)}<br>この日まで使えます：${lastDay}<br>取り込み日：${esc(meta.updated)}<br>時刻と運航会社が日によって変わる便は、いちばん多い日のものを表示しています。</p></main>`;
 
 function render() {
   clearTimeout(timer);
@@ -350,6 +352,7 @@ app.addEventListener("change", async (e) => {
   }
 });
 
+if (airlines.length === 1) progress.settings.filter.airline = "all";
 // 就航地がデータ更新でなくなっていたら絞り込みを戻す
 const place = progress.settings.filter.place;
 if (place !== "all" && !active().flights.some((f) => place === `a:${f.airport}` || place === `r:${regionOf(f.airport)}`)) progress.settings.filter.place = "all";
