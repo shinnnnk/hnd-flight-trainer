@@ -16,7 +16,7 @@ export interface Filter {
   place: string;
   weakOnly: boolean;
 }
-export interface Settings { mode: Mode; count: number; autoNext: boolean; filter: Filter }
+export interface Settings { mode: Mode; count: number; filter: Filter }
 export interface Progress {
   version: 1;
   cards: Record<string, CardRecord>;

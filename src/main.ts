@@ -36,7 +36,6 @@ let session: Session | null = null;
 let finished = false;
 let listDir: Direction = "dep";
 let search = "";
-let timer = 0;
 
 const app = document.getElementById("app")!;
 const toastEl = document.getElementById("toast")!;
@@ -216,7 +215,6 @@ function record() {
 
 const settings = () => `<main class="page"><h1>設定</h1>
   ${chips("count", "出題数", String(progress.settings.count), [["10", "10問"], ["20", "20問"], ["50", "50問"]])}
-  ${toggle("auto", "正解したら自動で次へ", progress.settings.autoNext, "4択のときだけ働きます")}
   <h2>学習記録</h2>
   <p class="hint">記録はこの端末のブラウザの中だけに保存されます。閲覧データを消すと記録も消えるので、ときどき書き出しておくと安心です。</p>
   <p class="hint">iPhoneでは、Safariで開いた画面とホーム画面に追加したアプリの記録は別々になります。どちらか一方で使ってください。</p>
@@ -225,7 +223,6 @@ const settings = () => `<main class="page"><h1>設定</h1>
   <h2>時刻表データ</h2><p class="hint">${meta.sources.map(esc).join("<br>")}<br>範囲：羽田（RJTT）発着の${meta.regions.join("・")}方面<br>この日まで使えます：${airlines.map((al) => `${AIRLINE[al]} ${lastDayOf(al)}`).join("、")}<br>取り込み日：${esc(meta.updated)}<br>時刻と運航会社が日によって変わる便は、通常の日のものを表示しています。</p></main>`;
 
 function render() {
-  clearTimeout(timer);
   if (session) app.innerHTML = finished ? result(session) : study(session);
   else {
     const body = { home, list, record, settings }[tab]();
@@ -299,7 +296,6 @@ app.addEventListener("click", (e) => {
     case "direction": st.filter.direction = v as typeof st.filter.direction; update(); break;
     case "weak": st.filter.weakOnly = !st.filter.weakOnly; update(); break;
     case "count": st.count = Number(v); update(); break;
-    case "auto": st.autoNext = !st.autoNext; update(); break;
     case "listdir": listDir = v as Direction; render(); break;
     case "start": {
       const pool = applyFilter(active().flights, st.filter, progress.cards, regionOf);
@@ -318,8 +314,7 @@ app.addEventListener("click", (e) => {
       s!.picked = v;
       grade(ok);
       render();
-      if (ok && st.autoNext) timer = window.setTimeout(next, 1100);
-      else app.querySelector<HTMLElement>('[data-act="next"]')?.focus({ preventScroll: true });
+      app.querySelector<HTMLElement>('[data-act="next"]')?.focus({ preventScroll: true });
       break;
     }
     case "next": next(); break;
