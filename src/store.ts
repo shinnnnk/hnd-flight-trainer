@@ -5,7 +5,7 @@ const KEY = "hnd-flight-trainer:v1";
 
 export const defaults = (): Progress => ({
   version: 1, cards: {}, days: {},
-  settings: { mode: "toAirport", count: 20, autoNext: true, filter: { airline: "all", direction: "all", place: "all", weakOnly: false } },
+  settings: { mode: "toAirport", count: 20, filter: { airline: "all", direction: "all", place: "all", weakOnly: false } },
 });
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -30,7 +30,6 @@ export function parseProgress(text: string): Progress | null {
   p.settings = {
     mode: oneOf(s.mode, ["flash", "toAirport", "toFlight"] as const, "toAirport"),
     count: oneOf(s.count, [10, 20, 50], 20),
-    autoNext: s.autoNext !== false,
     filter: {
       airline: oneOf(f.airline, ["all", "JL", "NH"] as const, "all"),
       direction: oneOf(f.direction, ["all", "dep", "arr"] as const, "all"),
